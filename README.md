@@ -22,7 +22,7 @@ A PIR sensor guards the room while the system is armed. Motion sounds a buzzer, 
 - **Reset button** (GPIO10): hold 3 s to reset Wi-Fi and re-provision, hold 10 s for a factory reset
 - Event-driven **FreeRTOS** design with no blocking delays (queues, event group, software timer, GPIO interrupt)
 
-docs/block-diagram.png
+![Schematic](docs/schematic.png)
 
 ## Hardware
 
@@ -35,8 +35,6 @@ docs/block-diagram.png
 | Push button | GPIO10 (active low) | Wi-Fi reset and factory reset |
 
 The relay module's 5V input is taken from the board's 5V pin; keep all grounds common. The Green Led is connected to the same 5V
-
-![Wiring schematic](docs/schematic.png)
 
 ## Software structure
 
