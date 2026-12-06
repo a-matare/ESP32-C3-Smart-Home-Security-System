@@ -1,281 +1,126 @@
-Smart Home Automation with Security Alerts
+# ESP32-C3 Smart Home Security System
 
-Platform: ESP32-C3 SuperMini
-Framework: ESP-IDF 6.1 (C)
-RTOS: FreeRTOS
-Cloud platform: Espressif ESP RainMaker
+Smart home automation with security alerts, built on the **ESP32-C3 SuperMini**, **ESP-IDF v6.1**, **FreeRTOS** and **ESP RainMaker**.
+A PIR sensor guards the room while the system is armed. Motion sounds a buzzer, shows an alert on an OLED display and sends a push notification to the phone. The room light through a controlled relay from the RainMaker app and by voice through Google Home and Google Assistant.
 
-1. Project overview
+**Current version: 1.0.1**
 
-This project implements a smart home automation and security system using an ESP32-C3 microcontroller. It is designed to monitor motion, activate a local alarm, control a relay remotely, and provide cloud-based monitoring and control through the Espressif RainMaker mobile application.
+- Web report: `[add report link]`
+- Demo video: `[add video link]`
+- Author: Farai A. Matare
 
-The firmware is developed in C using ESP-IDF. It uses FreeRTOS for task management and is designed to support remote notifications, OTA firmware updates, device insights and voice-assistant integration.
+---
 
-2. Main features
+## Features
 
-Motion detection using a PIR sensor.
+- Real-time monitoring and control from the **ESP RainMaker** phone app (motion, alert, armed state, light/relay, buzzer)
+- **Push notifications** when motion is detected while armed
+- **Voice control** of the light with **Google Home / Google Assistant** ("Hey Google, turn On/Off Smart Home Relay")
+- **OTA (over-the-air) firmware updates** through RainMaker, using a dual-slot partition layout
+- **Espressif Insights** dashboard for uptime, heap, Wi-Fi signal, logs and reboot history
+- **Automatic recovery after a power cut**: Wi-Fi reconnects, cloud sync resumes and the light returns to its previous state (saved in NVS)
+- **Reset button** (GPIO10): hold 3 s to reset Wi-Fi and re-provision, hold 10 s for a factory reset
+- Event-driven **FreeRTOS** design with no blocking delays (queues, event group, software timer, GPIO interrupt)
 
-Local audible alarm using a buzzer.
+![System overview](docs/block-diagram.png)
 
-Relay control through the RainMaker application.
+## Hardware
 
-Security-system armed/disarmed control.
+| Component | Pin | Purpose |
+|---|---|---|
+| PIR motion sensor | GPIO4 (input, pull-down, interrupt on any edge) | Detects intruders/motion |
+| Buzzer | GPIO5 | Local alarm and manual control |
+| Relay module (5V) | GPIO3 | Switches the room light (demonstrated with an LED and 330 ohm series resistor) |
+| SSD1306 OLED (I2C, 0x3C) | SDA GPIO6, SCL GPIO7 | Status display |
+| Push button | GPIO10 (active low) | Wi-Fi reset and factory reset |
 
-OLED status display using an SSD1306 display.
+The relay module's 5V input is taken from the board's 5V pin; keep all grounds common. The Green Led is connected to the same 5V
 
-FreeRTOS-based security monitoring.
+![Wiring schematic](docs/schematic.png)
 
-ESP RainMaker cloud connectivity.
+## Software structure
 
-Push-notification support for security events.
+The firmware is in `main/` (single main file) with the RainMaker network helper in `components/rmaker_app_network/`. Tasks communicate only through RTOS objects.
 
-OTA update support.
+| Task (priority) | Function | Synchronisation |
+|---|---|---|
+| `sensor_task` (6) | Reads the PIR, 30 s warm-up, 50 ms debounce | GPIO ISR to queue, software timer, event group |
+| `alarm_task` (5) | Buzzer and OLED alarm (10 s, restarts on new motion) | Event group with timeout |
+| `cloud_task` (4) | Sends all parameter reports to RainMaker | Report queue |
+| `notify_task` (4) | Raises push alerts, applies cooldown, holds alerts while offline | Event group |
+| `voice_task` (4) | Applies relay commands from the app and Google Assistant, saves state | Voice queue |
+| `ota_task` (3) | Tracks OTA events and shows progress on the OLED | OTA queue |
 
-Espressif Insights integration.
+RainMaker devices: **Security System** (Motion Detected, Alarm Active, System Armed, Relay, Buzzer) and a standard **Smart Home Relay** switch used by voice assistants.
 
-Physical button support for connectivity recovery and reset functions.
+## Build and flash
 
-Testing note: Features that require the physical device, cloud connection or mobile application must be confirmed through hardware testing before being described as fully operational.
+Requirements: ESP-IDF v6.1, ESP32-C3 board, USB cable.
 
-3. Hardware components
-
-Component
-
-Purpose
-
-ESP32-C3 SuperMini
-
-Main controller
-
-HC-SR501 PIR sensor
-
-Motion detection
-
-SSD1306 OLED
-
-System status display
-
-Active buzzer
-
-Audible security alarm
-
-Relay module
-
-Switching a connected load
-
-Push button
-
-Reset and recovery interaction
-
-Power supply and wiring
-
-System power and connections
-
-4. Pin assignments
-
-Function
-
-ESP32-C3 GPIO
-
-PIR sensor output
-
-GPIO4
-
-Buzzer control
-
-GPIO5
-
-Relay control
-
-GPIO3
-
-Reset/recovery button
-
-GPIO10
-
-OLED SDA
-
-GPIO6
-
-OLED SCL
-
-GPIO7
-
-Check the wiring and voltage requirements of each module before powering the assembled system. In particular, ensure that the relay and buzzer are driven safely and that the PIR output voltage is suitable for the ESP32-C3 GPIO.
-
-5. Software requirements
-
-ESP-IDF 6.1
-
-ESP32-C3 toolchain and build tools installed through Espressif
-
-Python environment configured by ESP-IDF
-
-Git
-
-Espressif RainMaker mobile application for cloud testing
-
-This project uses native ESP-IDF C development. It does not use the Arduino framework.
-
-6. Project structure
-
-smart-home-automation-esp32c3/
-├── main/
-│   ├── blink_example_main.c
-│   └── CMakeLists.txt
-├── components/
-├── docs/
-│   ├── images/
-│   ├── hardware-design.md
-│   ├── system-architecture.md
-│   └── test-results.md
-├── partitions.csv
-├── sdkconfig.defaults
-├── dependencies.lock
-├── CMakeLists.txt
-├── .gitignore
-├── LICENSE
-└── README.md
-
-Some entries, such as components/, sdkconfig.defaults and dependencies.lock, should be included only if they exist in the actual project directory.
-
-7. Building the firmware
-
-Open an ESP-IDF 6.1 PowerShell environment, navigate to the project directory, and run:
-
+```
 idf.py set-target esp32c3
+idf.py menuconfig        # check the settings below
 idf.py build
+idf.py flash monitor
+```
 
-The build output is generated in the build directory.
+Important settings (in `sdkconfig.defaults.esp32c3` / `sdkconfig.defaults`):
 
-The current recorded build completed successfully. The application image was approximately 1.78 MB, with approximately 3% of the configured application partition remaining.
+```
+CONFIG_FREERTOS_TIMER_TASK_STACK_DEPTH=4096
+CONFIG_ESP_INSIGHTS_ENABLED=y
+CONFIG_ESP_INSIGHTS_CMD_RESP_ENABLED=y
+```
 
-8. Partition configuration
+The timer task stack of 4096 bytes is required: with the default 2048 bytes the board crashed during TLS/MQTT activity and rebooted.
 
-The project uses a custom partition table containing:
+## Setup and use
 
-NVS storage
+1. Flash the firmware and open the serial monitor.
+2. Install the **ESP RainMaker** app, sign in, and add the device by scanning the QR code from the log (Bluetooth LE provisioning).
+3. Control the light, buzzer and arming state from the app. Motion while armed triggers the buzzer, the OLED alert and a push notification.
+4. **Voice:** in the Google Home app, add a device and link **ESP RainMaker** with the same account. The Smart Home Relay then appears as a light you can control by voice. On This use Smart Home Relay which we have in our system using lights ON will not bring the on but Smart Home Relay On will work
+5. **Insights:** sign in at https://dashboard.insights.espressif.com with the same account.
 
-OTA metadata
+## Partition table (4 MB flash)
 
-PHY initialisation data
+| Partition | Type | Offset | Size |
+|---|---|---|---|
+| nvs | data | 0x9000 | 16 KB |
+| otadata | data | 0xD000 | 8 KB |
+| phy_init | data | 0xF000 | 4 KB |
+| ota_0 | app | 0x10000 | 1792 KB |
+| ota_1 | app | 0x1D0000 | 1792 KB |
+| fctry | data | 0x3F0000 | 24 KB |
 
-Two OTA application partitions
+There is no factory slot, so both slots are as large as possible for OTA. The application fits with only a small margin, (about 2%, so any new feature must be balanced by savings elsewhere.
 
-A factory data partition
+## Screenshots
 
-The partition table was generated successfully. The custom partition table must be included when preparing the initial device programming process.
+| | |
+|---|---|
+| ![RainMaker app](docs/app-home.jpg) | ![Push notification](docs/app-notification.jpg) |
+| ![OLED armed](docs/oled-after.jpg) | ![OLED alert](docs/oled-alert.jpg) |
+| ![Insights overview](docs/insights-overview.png) | ![Insights metrics](docs/insights-metrics.png) |
 
-9. Cloud integration
+## Version history
 
-ESP RainMaker is used as the intended cloud platform for remote device monitoring and control.
+| Version | Changes |
+|---|---|
+| 0 | First prototype: PIR polling every 50 ms, blocking 30 s warm-up, unreadable OLED output, relay lost on power cut |
+| 1.0.1 | Readable OLED (draw value corrected to 0); interrupt-driven PIR with queue and debounce; six event-driven tasks; relay state saved in NVS; push-alert task with cooldown and offline hold; manual buzzer control; Insights with command response; timer task stack fix; OTA event handling; tuned Wi-Fi recovery |
 
-The firmware is configured with a security-system device and a relay device. Security parameters include motion detection, alarm status and armed status. The relay exposes a remotely controllable power state.
+## Problems solved
 
-Cloud claiming, remote operation and mobile application behaviour must be verified on the physical device.
+- **OLED unreadable:** a drawing value started at 1 instead of 0; corrected, second line repositioned.
+- **Reboots and relay dropping out:** stack overflow in the FreeRTOS timer task during TLS/MQTT; fixed by raising the timer task stack to 4096.
+- **Phone not showing notifications:** the Samsung S20 did not display alerts; the Samsung S25 does.
+- **PIR alerts not arriving:** the delays in the alert path were reduced to the minimum.
+- **Flash space:** custom partition table with two large OTA slots, fitting with about 2% margin.
 
-10. Notifications, OTA and Insights
+## Links
 
-The firmware includes configuration and integration for:
-
-RainMaker security-event notifications.
-
-OTA firmware update support.
-
-Espressif Insights diagnostics.
-
-Successful compilation does not by itself prove that notifications are delivered, OTA updates complete or diagnostic information appears in the cloud dashboard. These functions require practical verification.
-
-11. Current development status
-
-Item
-
-Status
-
-ESP-IDF C firmware
-
-Implemented
-
-FreeRTOS security monitoring
-
-Implemented
-
-OLED interface
-
-Implemented in firmware
-
-PIR alarm logic
-
-Implemented in firmware
-
-RainMaker integration
-
-Configured
-
-Custom partition table
-
-Generated successfully
-
-Firmware build
-
-Successful
-
-Physical sensor testing
-
-Pending
-
-Relay and buzzer testing
-
-Pending
-
-RainMaker device claiming
-
-Pending
-
-Push-notification testing
-
-Pending
-
-Voice-assistant testing
-
-Pending
-
-OTA update testing
-
-Pending
-
-Insights dashboard verification
-
-Pending
-
-Wi-Fi recovery testing
-
-Pending
-
-12. Safety and testing
-
-Do not connect mains-voltage equipment directly to the ESP32. Use an appropriately rated relay module and follow electrical safety practices. Verify module voltage levels and common ground requirements before connecting GPIO signals.
-
-Hardware testing and cloud acceptance testing will be documented after the physical system is assembled and tested.
-
-13. Project objective
-
-The objective is to develop a connected smart home security and automation system that combines local sensing and alarm functions with cloud-based monitoring, remote control, diagnostics and maintainable firmware updates.
-
-14. Project status disclaimer
-
-This repository documents the software development stage. The firmware has built successfully, but features requiring the physical ESP32-C3, connected sensors, RainMaker cloud service or mobile application remain subject to testing. Results will be updated as tests are completed.
-
-15. Author and project information
-
-Student: [Insert your name]
-
-Institution: [Insert institution]
-
-Course/module: [Insert course or module]
-
-Supervisor: [Insert supervisor]
-
-Project: Smart Home Automation with Security Alerts
-
-Year: 2026
+- Web report: `[add link]`
+- Demo video: `[add link]`
+- Espressif RainMaker: https://rainmaker.espressif.com
+- ESP-IDF: https://docs.espressif.com/projects/esp-idf
