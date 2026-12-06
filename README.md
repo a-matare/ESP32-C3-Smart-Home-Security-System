@@ -22,7 +22,7 @@ A PIR sensor guards the room while the system is armed. Motion sounds a buzzer, 
 - **Reset button** (GPIO10): hold 3 s to reset Wi-Fi and re-provision, hold 10 s for a factory reset
 - Event-driven **FreeRTOS** design with no blocking delays (queues, event group, software timer, GPIO interrupt)
 
-![System overview](docs/block-diagram.png)
+docs/block-diagram.png
 
 ## Hardware
 
