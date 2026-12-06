@@ -97,8 +97,8 @@ There is no factory slot, so both slots are as large as possible for OTA. The ap
 
 | | |
 |---|---|
-| ![RainMaker app](docs/app-home.jpg) | ![Push notification](docs/app-notification.jpg) |
-| ![OLED armed](docs/oled-after.jpg) | ![OLED alert](docs/oled-alert.jpg) |
+| ![RainMaker app](docs/app-home.png) | ![Push notification](docs/app-notification.png) |
+| ![OLED armed](docs/oled-after.png) | ![OLED alert](docs/oled-alert.png) |
 | ![Insights overview](docs/insights-overview.png) | ![Insights metrics](docs/insights-metrics.png) |
 
 ## Version history
