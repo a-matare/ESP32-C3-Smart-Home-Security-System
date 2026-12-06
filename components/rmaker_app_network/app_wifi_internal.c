@@ -47,6 +47,25 @@ void app_wifi_internal_set_salt_verifier(const char *salt, size_t salt_len, cons
 
 #ifdef CONFIG_NETWORK_PROV_NETWORK_TYPE_WIFI
 static const char* TAG = "app_wifi";
+static void wifi_power_config_handler(void *arg, esp_event_base_t event_base,
+                                      int32_t event_id, void *event_data)
+{
+    if (event_base == WIFI_EVENT && event_id == WIFI_EVENT_STA_START) {
+        esp_err_t err = esp_wifi_set_ps(WIFI_PS_NONE);
+        if (err == ESP_OK) {
+            ESP_LOGI(TAG, "Wi-Fi power saving disabled");
+        } else {
+            ESP_LOGE(TAG, "Could not disable Wi-Fi power saving: %d", (int)err);
+        }
+
+        err = esp_wifi_set_max_tx_power(34);
+        if (err == ESP_OK) {
+            ESP_LOGI(TAG, "Wi-Fi TX power set to 8.5 dBm");
+        } else {
+            ESP_LOGE(TAG, "Could not set Wi-Fi TX power: %d", (int)err);
+        }
+    }
+}
 
 /* WiFi event handler for post-provisioning reconnection management.
  * This handler should only be active after provisioning succeeds or when device is already provisioned.
@@ -78,10 +97,9 @@ static void prov_event_handler(void* arg, esp_event_base_t event_base,
                 break;
             case NETWORK_PROV_WIFI_CRED_RECV: {
                 wifi_sta_config_t *wifi_sta_cfg = (wifi_sta_config_t *)event_data;
-                ESP_LOGI(TAG, "Received Wi-Fi credentials"
-                         "\n\tSSID     : %s\n\tPassword : %s",
-                         (const char *) wifi_sta_cfg->ssid,
-                         (const char *) wifi_sta_cfg->password);
+          
+                ESP_LOGI(TAG, "Received Wi-Fi credentials for SSID: %s",
+                         (const char *) wifi_sta_cfg->ssid);
                 break;
             }
             case NETWORK_PROV_WIFI_CRED_FAIL: {
@@ -137,6 +155,8 @@ esp_err_t app_wifi_internal_init(void)
     esp_netif_create_default_wifi_sta();
     wifi_init_config_t cfg = WIFI_INIT_CONFIG_DEFAULT();
     ESP_ERROR_CHECK(esp_wifi_init(&cfg));
+ESP_ERROR_CHECK(esp_event_handler_register(
+        WIFI_EVENT, WIFI_EVENT_STA_START, &wifi_power_config_handler, NULL));
 #endif /* APP_NETWORK_PROV_ENABLED */
     return ESP_OK;
 #else /* CONFIG_NETWORK_PROV_NETWORK_TYPE_THREAD */
