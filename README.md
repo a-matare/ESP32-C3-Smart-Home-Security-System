@@ -5,8 +5,9 @@ A PIR sensor guards the room while the system is armed. Motion sounds a buzzer, 
 
 **Current version: 1.0.1**
 
-- Web report: `[add report link]`
-- Demo video: `[[https://drive.google.com/file/d/1sm17DEzCZwbFOiKCsLNXG1POdN_w18iL/view?usp=sharingk]`]
+- Web report: ` https://a-matare.github.io/ESP32-C3-Smart-Home-Security-System/
+  
+- Demo video: ` https://drive.google.com/file/d/1sm17DEzCZwbFOiKCsLNXG1POdN_w18iL/view?usp=sharingk
 - Author: Farai A. Matare
 
 ---
@@ -115,10 +116,10 @@ There is no factory slot, so both slots are as large as possible for OTA. The ap
 - **Phone not showing notifications:** the Samsung S20 did not display alerts; the Samsung S25 does.
 - **PIR alerts not arriving:** the delays in the alert path were reduced to the minimum.
 - **Flash space:** custom partition table with two large OTA slots, fitting with about 2% margin.
-
+  
 ## Links
 
-- Web report: `[https://a-matare.github.io/ESP32-C3-Smart-Home-Security-System/]`
-- Demo video: `[https://drive.google.com/file/d/1sm17DEzCZwbFOiKCsLNXG1POdN_w18iL/view?usp=sharing]`
+- Web report: ` https://a-matare.github.io/ESP32-C3-Smart-Home-Security-System/
+- Demo video: ` https://drive.google.com/file/d/1sm17DEzCZwbFOiKCsLNXG1POdN_w18iL/view?usp=sharing`
 - Espressif RainMaker: https://rainmaker.espressif.com
 - ESP-IDF: https://docs.espressif.com/projects/esp-idf
